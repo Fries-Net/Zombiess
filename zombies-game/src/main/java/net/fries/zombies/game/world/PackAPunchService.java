@@ -40,7 +40,7 @@ public final class PackAPunchService {
 
     private MapObject nearest(Player p) {
         return stations.stream()
-                .filter(s -> run.interactions.near(p, s.point(), 3.5))
+                .filter(s -> run.targets.matches(p,"object:"+s.id()))
                 .min(
                         Comparator.comparingDouble(
                                 s ->
@@ -124,8 +124,7 @@ public final class PackAPunchService {
         labels.clear();
     }
 
-    private static void message(Player p, String text) {
-        p.sendMessage(Component.text(text, NamedTextColor.LIGHT_PURPLE));
-        p.sendActionBar(Component.text(text, NamedTextColor.LIGHT_PURPLE));
+    private void message(Player p, String text) {
+        run.hud.notice(p, "purchase", text, 30, run.hudSettings.purchaseTicks());
     }
 }

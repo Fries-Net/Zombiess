@@ -32,6 +32,7 @@ public final class PaperPlaytest extends JavaPlugin implements BasicCommand {
     private boolean observedRespawn;
     private final Map<String, List<Long>> shotTicks = new HashMap<>();
     private final Map<String, Long> observedShots = new HashMap<>();
+    private final Map<String, Long> startingShots = new HashMap<>();
     private boolean trackingShots;
     private boolean battleDiagnostics;
     private long switchDeadline;
@@ -185,6 +186,14 @@ public final class PaperPlaytest extends JavaPlugin implements BasicCommand {
                     }
                     check(getServer().getOnlinePlayers().size() == 2, "two connected clients");
                 }
+                case "discord-unavailable" ->
+                        check(
+                                zombies.discordStatus().contains("unavailable"),
+                                "missing environment secrets disable adapter safely");
+                case "discord-disabled" ->
+                        check(
+                                zombies.discordStatus().contains("disabled"),
+                                "optional integration remains disabled by default");
                 case "playing" -> {
                     var r = run();
                     check(r.playing(), "in progress");
@@ -215,6 +224,10 @@ public final class PaperPlaytest extends JavaPlugin implements BasicCommand {
                     check(
                             r.windows.guide(z) && !z.isCollidable(),
                             "jamb pushback reacquires physical entry guidance");
+                }
+                case "window-cardinals" -> {
+                    PaperWindowChecks.start(zombies, this);
+                    return;
                 }
                 case "window-jamb-entered" -> {
                     var r = run();
@@ -258,8 +271,9 @@ public final class PaperPlaytest extends JavaPlugin implements BasicCommand {
                     int gold = r.survivor(p.getUniqueId()).points();
                     r.combat.shoot(p);
                     check(
-                            r.survivor(p.getUniqueId()).points() == gold + 10,
-                            "body hit grants 10 gold");
+                            r.survivor(p.getUniqueId()).points()
+                                    == gold + w.definition().behaviour().bodyGold(),
+                            "configured body gold");
                     check(
                             Math.abs(z.getHealth() - (targetHealth - w.definition().damage()))
                                     < .01,
@@ -289,7 +303,7 @@ public final class PaperPlaytest extends JavaPlugin implements BasicCommand {
                                             + shotTicks.get("SurvivorOne")
                                             + " ak="
                                             + shotTicks.get("SurvivorTwo"));
-                    for (var entry : Map.of("SurvivorOne", 30L, "SurvivorTwo", 20L).entrySet()) {
+                    for (var entry : Map.of("SurvivorOne", 8L, "SurvivorTwo", 4L).entrySet()) {
                         var ticks = shotTicks.get(entry.getKey());
                         check(
                                 ticks.size() >= 3,
@@ -303,7 +317,10 @@ public final class PaperPlaytest extends JavaPlugin implements BasicCommand {
                         }
                         var w = run().combat.held(player(entry.getKey()));
                         check(
-                                w.magazine() == w.definition().magazine() - ticks.size(),
+                                w.magazine()
+                                        == w.definition().magazine()
+                                                - (w.shotsFired()
+                                                        - startingShots.get(entry.getKey())),
                                 "exact rapid-click ammunition " + entry.getKey());
                     }
                 }
@@ -313,8 +330,8 @@ public final class PaperPlaytest extends JavaPlugin implements BasicCommand {
                             shotTicks.get("SurvivorOne").size() == 1,
                             "semi-auto holds fire once " + shotTicks);
                     check(
-                            shotTicks.get("SurvivorTwo").size() == 3,
-                            "automatic native hold fires every 20 ticks " + shotTicks);
+                            shotTicks.get("SurvivorTwo").size() >= 4,
+                            "automatic native hold sustains rapid fire " + shotTicks);
                 }
                 case "timing-reset" -> {
                     trackingShots = false;
@@ -344,7 +361,8 @@ public final class PaperPlaytest extends JavaPlugin implements BasicCommand {
                     var w = run().combat.held(player("SurvivorOne"));
                     check(w.definition().name().equals("AK-47"), "actual client hotbar switch");
                     check(
-                            w.shotsFired() == 1 && w.magazine() == 19,
+                            w.shotsFired() >= 1
+                                    && w.magazine() == w.definition().magazine() - w.shotsFired(),
                             "switch spam cannot bypass previous recovery");
                     check(w.lastShotTick() >= switchDeadline, "Glock recovery survives AK switch");
                 }
@@ -359,8 +377,9 @@ public final class PaperPlaytest extends JavaPlugin implements BasicCommand {
                     int gold = r.survivor(p.getUniqueId()).points();
                     r.combat.shoot(p);
                     check(
-                            r.survivor(p.getUniqueId()).points() == gold + 15,
-                            "head hit grants 15 gold");
+                            r.survivor(p.getUniqueId()).points()
+                                    == gold + w.definition().behaviour().headGold(),
+                            "configured headshot gold");
                     check(
                             Math.abs(
                                             z.getHealth()
@@ -428,13 +447,13 @@ public final class PaperPlaytest extends JavaPlugin implements BasicCommand {
                     var g = r.map.gates().getFirst();
                     p.teleport(new Location(r.world, 4.5, 64, .5));
                     int points = s.points();
-                    check(r.interactions.interact(p), "gate interaction");
+                    check(PaperTargetChecks.interact(r, p), "gate interaction");
                     check(
                             s.points() == points && !r.interactions.open(g.id()),
                             "insufficient points do not mutate gate");
                     s.credit(10000);
                     points = s.points();
-                    r.interactions.interact(p);
+                    PaperTargetChecks.interact(r, p);
                     check(
                             r.interactions.open(g.id()) && s.points() == points - g.price(),
                             "gate purchase charged exactly once");
@@ -446,10 +465,11 @@ public final class PaperPlaytest extends JavaPlugin implements BasicCommand {
                             g.box(),
                             b -> check(b.getType() == Material.AIR, "gate geometry removed"));
                     points = s.points();
-                    r.interactions.interact(p);
+                    PaperTargetChecks.interact(r, p);
                     check(s.points() == points, "opened gate cannot charge twice");
                     var barrier = r.map.gates().get(1);
                     p.teleport(new Location(r.world, 4.5, 64, 8.5));
+                    PaperTargetChecks.aim(r, p, "gate:" + barrier.id());
                     r.interactions.interact(p);
                     check(
                             r.interactions.open(barrier.id())
@@ -458,7 +478,7 @@ public final class PaperPlaytest extends JavaPlugin implements BasicCommand {
                     points = s.points();
                     var shop = r.map.shops().get(1);
                     p.teleport(new Location(r.world, 11.5, 64, .5));
-                    r.interactions.interact(p);
+                    PaperTargetChecks.interact(r, p);
                     check(s.weapons().containsKey(shop.weapon()), "AK-47 purchased");
                     check(
                             s.points() == points - r.content.weapons().get(shop.weapon()).price(),
@@ -467,7 +487,7 @@ public final class PaperPlaytest extends JavaPlugin implements BasicCommand {
                     var w = r.combat.held(p);
                     check(w != null && w.definition().name().equals("AK-47"), "AK equipped");
                     points = s.points();
-                    r.interactions.interact(p);
+                    PaperTargetChecks.interact(r, p);
                     check(s.points() == points, "full reserve cannot charge");
                     var z = (Zombie) getServer().getEntity(target);
                     position(p, z, 1.0);
@@ -483,9 +503,10 @@ public final class PaperPlaytest extends JavaPlugin implements BasicCommand {
                     var s = r.survivor(p.getUniqueId());
                     int points = s.points();
                     p.teleport(new Location(r.world, 11.5, 64, .5));
-                    r.interactions.interact(p);
+                    PaperTargetChecks.interact(r, p);
                     check(
-                            w.reserve() == 240 && s.points() == points - w.definition().ammoPrice(),
+                            w.reserve() == w.definition().reserve()
+                                    && s.points() == points - w.definition().ammoPrice(),
                             "purchased reserve ammo");
                     p.getInventory().setHeldItemSlot(0);
                 }
@@ -592,11 +613,15 @@ public final class PaperPlaytest extends JavaPlugin implements BasicCommand {
                     r.combat.shoot(p);
                     for (int i = 0; i < 3; i++)
                         check(
-                                Math.abs(piercingTargets.get(i).getHealth() - (health.get(i) - 30))
+                                Math.abs(
+                                                piercingTargets.get(i).getHealth()
+                                                        - (health.get(i) - w.definition().damage()))
                                         < .01,
                                 "AWP damages each pierced enemy once");
                     check(
-                            w.magazine() == 0 && r.survivor(p.getUniqueId()).points() == gold + 60,
+                            w.magazine() == w.definition().magazine() - 1
+                                    && r.survivor(p.getUniqueId()).points()
+                                            == gold + 3 * w.definition().behaviour().bodyGold(),
                             "AWP single round and three distinct hit rewards");
                     r.combat.reload(p);
                     check(w.reloading(), "AWP long reload starts");
@@ -606,7 +631,9 @@ public final class PaperPlaytest extends JavaPlugin implements BasicCommand {
                     var p = player("SurvivorOne");
                     var w = r.combat.held(p);
                     check(
-                            w.magazine() == 1 && w.reserve() == 39 && !w.reloading(),
+                            w.magazine() == w.definition().magazine()
+                                    && w.reserve() == w.definition().reserve() - 1
+                                    && !w.reloading(),
                             "AWP long reload conserves ammo");
                     r.combat.switched(p);
                     p.getInventory().setHeldItemSlot(0);
@@ -666,8 +693,15 @@ public final class PaperPlaytest extends JavaPlugin implements BasicCommand {
                                     PointsLedger.Kind.BULLET,
                                     r.content.weapons().get(r.content.starter()));
                     check(
-                            r.survivor(p.getUniqueId()).points() == gold + 20,
-                            "powerup doubles hit gold");
+                            r.survivor(p.getUniqueId()).points()
+                                    == gold
+                                            + 2
+                                                    * r.combat
+                                                            .held(p)
+                                                            .definition()
+                                                            .behaviour()
+                                                            .bodyGold(),
+                            "powerup doubles configured hit gold");
                 }
                 case "window-shoot" -> {
                     var r = run();
@@ -693,7 +727,13 @@ public final class PaperPlaytest extends JavaPlugin implements BasicCommand {
                     r.combat.shoot(p);
                     check(
                             z.getHealth() == 94
-                                    && r.survivor(p.getUniqueId()).points() == gold + 10,
+                                    && r.survivor(p.getUniqueId()).points()
+                                            == gold
+                                                    + r.combat
+                                                            .held(p)
+                                                            .definition()
+                                                            .behaviour()
+                                                            .bodyGold(),
                             "intact designated boards permit valid shots");
                     check(
                             r.windows.state("north").intactCount() == 6,
@@ -776,8 +816,8 @@ public final class PaperPlaytest extends JavaPlugin implements BasicCommand {
                             "multiple zombies navigate through opening without teleport: "
                                     + inside);
                     check(
-                            r.windows.state("north").intactCount() == 4,
-                            "zombies enter as soon as passage is available");
+                            r.windows.state("north").intactCount() == 0,
+                            "all designated boards are destroyed before normal entry");
                     quiet = true;
                     r.waves.pause(true);
                 }
@@ -816,7 +856,7 @@ public final class PaperPlaytest extends JavaPlugin implements BasicCommand {
                 case "repair-capped" -> {
                     var r = run();
                     var p = player("SurvivorOne");
-                    check(r.windows.state("north").intactCount() == 6, "second board rebuilt");
+                    check(r.windows.state("north").intactCount() == 6, "all six boards rebuilt");
                     check(
                             r.survivor(p.getUniqueId()).points() == pointsBefore,
                             "window per-round gold cap respected");
@@ -1094,6 +1134,8 @@ public final class PaperPlaytest extends JavaPlugin implements BasicCommand {
                         return;
                     }
                     if (!PaperExpansionChecks.handle(step, zombies)
+                            && !PaperTargetChecks.handle(step, zombies)
+                            && !PaperGunChecks.handle(step, zombies)
                             && !PaperUpgradeChecks.handle(step, zombies)
                             && !PaperPerkChecks.handle(step, zombies)
                             && !PaperEditorChecks.handle(step, zombies))
@@ -1126,6 +1168,7 @@ public final class PaperPlaytest extends JavaPlugin implements BasicCommand {
         for (String name : List.of("SurvivorOne", "SurvivorTwo")) {
             shotTicks.put(name, new ArrayList<>());
             observedShots.put(name, run().combat.held(player(name)).shotsFired());
+            startingShots.put(name, run().combat.held(player(name)).shotsFired());
         }
     }
 

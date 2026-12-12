@@ -58,7 +58,7 @@ public final class PerkService {
 
     private MapObject nearest(Player p) {
         return stations.stream()
-                .filter(s -> run.interactions.near(p, s.point(), 3.5))
+                .filter(s -> run.targets.matches(p,"object:"+s.id()))
                 .min(
                         Comparator.comparingDouble(
                                 s ->
@@ -231,8 +231,7 @@ public final class PerkService {
         }
     }
 
-    private static void message(Player p, String text) {
-        p.sendActionBar(Component.text(text, NamedTextColor.AQUA));
-        p.sendMessage(Component.text(text, NamedTextColor.AQUA));
+    private void message(Player p, String text) {
+        run.hud.notice(p, "purchase", text, 30, run.hudSettings.purchaseTicks());
     }
 }

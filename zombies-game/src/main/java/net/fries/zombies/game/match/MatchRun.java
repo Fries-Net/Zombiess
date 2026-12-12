@@ -24,6 +24,7 @@ public final class MatchRun {
     public final MysteryPools mysteryPools;
     public final Perks perkRules;
     public final WeaponUpgrades upgradeRules;
+    public final HudSettings hudSettings;
     public final ZombieArchetypes archetypes;
     public final PowerUps powerupRules;
     public net.fries.zombies.game.world.PackAPunchService packAPunch;
@@ -43,6 +44,7 @@ public final class MatchRun {
     public WaveService waves;
     public LifeService lives;
     public InteractionService interactions;
+    public net.fries.zombies.game.world.InteractionTargeting targets;
     public MatchHud hud;
     public net.fries.zombies.game.ui.DynamicHolograms holograms;
     public net.fries.zombies.game.economy.PowerUpService powerups;
@@ -56,6 +58,7 @@ public final class MatchRun {
             MysteryPools mysteryPools,
             Perks perkRules,
             WeaponUpgrades upgradeRules,
+            HudSettings hudSettings,
             ZombieArchetypes archetypes,
             PowerUps powerupRules) {
         this.session = session;
@@ -65,6 +68,7 @@ public final class MatchRun {
         this.mysteryPools = mysteryPools;
         this.perkRules = perkRules;
         this.upgradeRules = upgradeRules;
+        this.hudSettings = hudSettings;
         this.archetypes = archetypes;
         this.powerupRules = powerupRules;
         points = new net.fries.zombies.common.gameplay.PointsLedger(content.scoring(), players);
