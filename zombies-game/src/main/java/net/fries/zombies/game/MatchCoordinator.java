@@ -283,7 +283,9 @@ public final class MatchCoordinator {
                         catalog.mysteryPools(),
                         catalog.perks(),
                         catalog.upgrades(),
-                        catalog.hud());
+                        catalog.hud(),
+                        catalog.archetypes(),
+                        catalog.powerups());
         run.countdownEnds = Instant.now().plus(rules.countdown());
         queued.clear();
         events(run);
@@ -382,6 +384,7 @@ public final class MatchCoordinator {
             r.lives =
                     new net.fries.zombies.game.player.LifeService(r, outcome -> finish(r, outcome));
             r.interactions = new InteractionService(r);
+            r.targets = new net.fries.zombies.game.world.InteractionTargeting(r);
             r.windows = new WindowService(r);
             r.waves = new WaveService(r, outcome -> finish(r, outcome));
             r.perks = new net.fries.zombies.game.world.PerkService(r);

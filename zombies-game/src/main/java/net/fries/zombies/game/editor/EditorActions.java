@@ -154,6 +154,7 @@ public final class EditorActions {
                             b.y1(),
                             b.z1() - (ns ? 3 : 0)));
             n.put("break-ticks", 40);
+            n.put("entry-policy", "ALL_BOARDS");
             n.put("repair-ticks", 40);
             n.put("repair-gold", 10);
             n.put("round-gold-cap", 60);
@@ -177,10 +178,12 @@ public final class EditorActions {
                                     .weapons()
                                     .get(service.catalog().gameplay().starter());
                     properties.put("weapon", weapon.id().value());
+                    properties.put("hitbox", "POINT");
                     properties.put("price", Integer.toString(weapon.price()));
                     properties.put("ammo-price", Integer.toString(weapon.ammoPrice()));
                 }
                 case PERK -> {
+                    properties.put("hitbox", "POINT");
                     properties.put("perk", "friesnet:perk/extra_health");
                     properties.put(
                             "price",
@@ -191,10 +194,13 @@ public final class EditorActions {
                                             .price()));
                 }
                 case PACK_A_PUNCH -> {
+                    properties.put("hitbox", "POINT");
                     properties.put("weapons", "*");
                     properties.put("price", "-1");
                 }
                 case MYSTERY_BOX -> {
+                    properties.put("hitbox", "POINT");
+                    properties.put("preview-yaw", "0");
                     properties.put("box", "friesnet:box/default");
                     properties.put(
                             "price",
@@ -208,6 +214,10 @@ public final class EditorActions {
                     properties.put("text", "Round {round} • {remaining} zombies");
                     properties.put("alignment", "CENTER");
                     properties.put("visibility", "ALL");
+                }
+                case POWERUP_ZONE -> {
+                    properties.put("enabled", "true");
+                    properties.put("allowed", "INSTA_KILL,MAX_AMMO,DOUBLE_POINTS,NUKE,CARPENTER");
                 }
                 case CUSTOM -> {
                     properties.put("text", "Activate objective");

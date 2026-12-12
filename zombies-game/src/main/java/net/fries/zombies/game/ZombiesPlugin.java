@@ -19,6 +19,7 @@ public final class ZombiesPlugin extends JavaPlugin {
     private JdbcAccountRepository accounts;
     private boolean operational;
     private MatchCoordinator matches;
+    private net.fries.zombies.game.discord.DiscordIntegration discord;
     private net.fries.zombies.game.presentation.ResourcePackService resourcePacks;
 
     @Override
@@ -28,14 +29,18 @@ public final class ZombiesPlugin extends JavaPlugin {
             for (String resource :
                     new String[] {
                         "config.yml",
+                        "discord.yml",
                         "database.yml",
                         "gameplay.yml",
                         "mystery-boxes.yml",
                         "perks.yml",
                         "weapon-upgrades.yml",
-                        "resource-pack.yml",
                         "hud.yml",
-                        "maps/training.yml"
+                        "zombie-archetypes.yml",
+                        "power-ups.yml",
+                        "resource-pack.yml",
+                        "maps/training.yml",
+                        "maps/foundry_lab.yml"
                     }) {
                 if (!Files.exists(getDataFolder().toPath().resolve(resource)))
                     saveResource(resource, false);
@@ -44,6 +49,7 @@ public final class ZombiesPlugin extends JavaPlugin {
             getLogger().setLevel(configuration.logLevel());
             accounts = new JdbcAccountRepository(configuration.database());
             matches = new MatchCoordinator(this);
+            discord = net.fries.zombies.game.discord.DiscordIntegration.start(this);
             resourcePacks = net.fries.zombies.game.presentation.ResourcePackService.load(this);
             getServer().getPluginManager().registerEvents(resourcePacks, this);
             getServer().getOnlinePlayers().forEach(resourcePacks::offer);
@@ -109,6 +115,7 @@ public final class ZombiesPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (discord != null) discord.close();
         if (resourcePacks != null) resourcePacks.close();
         if (matches != null) matches.shutdown();
         stopping.set(true);
@@ -130,6 +137,12 @@ public final class ZombiesPlugin extends JavaPlugin {
 
     AppConfiguration readConfiguration() throws IOException {
         return new ConfigurationLoader().load(getDataFolder().toPath(), System::getenv);
+    }
+
+    public String discordStatus() {
+        return discord == null
+                ? "Discord unavailable or disabled by invalid settings"
+                : discord.status();
     }
 
     void reloadConfiguration() throws IOException {

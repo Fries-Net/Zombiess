@@ -41,14 +41,15 @@ final class MatchListener implements Listener {
         var r = matches.current();
         if (r == null || !r.alive(e.getPlayer().getUniqueId())) return;
         if (e.getAction().isRightClick()) {
-            if (!r.interactions.interact(e.getPlayer())
+            if (!r.interactions.nativeInteract(e.getPlayer(), e.getInteractionPoint())
                     && !r.lives.reviving(e.getPlayer().getUniqueId())
                     && r.combat.held(e.getPlayer()) != null) {
                 r.combat.press(e.getPlayer());
                 e.setUseInteractedBlock(Event.Result.DENY);
                 e.setUseItemInHand(Event.Result.ALLOW);
             }
-        } else if (e.getAction().isLeftClick()) r.combat.reload(e.getPlayer());
+        } else if (e.getAction().isLeftClick() && !r.interactions.consumedRecently(e.getPlayer()))
+            r.combat.reload(e.getPlayer());
     }
 
     @EventHandler
@@ -94,6 +95,15 @@ final class MatchListener implements Listener {
     @EventHandler
     public void drop(PlayerDropItemEvent e) {
         if (matches.managed(e.getPlayer().getUniqueId())) e.setCancelled(true);
+    }
+
+    @EventHandler
+    public void merge(org.bukkit.event.entity.ItemMergeEvent e) {
+        var r = matches.current();
+        if (r != null
+                && r.powerups != null
+                && (r.powerups.contains(e.getEntity()) || r.powerups.contains(e.getTarget())))
+            e.setCancelled(true);
     }
 
     @EventHandler

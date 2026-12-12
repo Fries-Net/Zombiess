@@ -26,6 +26,7 @@ public final class EditorService {
     private final EditorActions actions;
     private final EditorMenus menus;
     private long tick;
+    private final Map<UUID, EditorBoxPreview> boxPreviews = new HashMap<>();
 
     public EditorService(
             ZombiesPlugin plugin, MatchCoordinator matches, MapWorlds worlds, DurableFiles disk) {
@@ -93,6 +94,13 @@ public final class EditorService {
             var s = require(player);
             if (s.busy) throw new IllegalStateException("Draft is saving; wait for completion");
             switch (args[0]) {
+                case "boxpreview" -> {
+                    var previous = boxPreviews.remove(player.getUniqueId());
+                    if (previous != null) previous.remove();
+                    boxPreviews.put(player.getUniqueId(), new EditorBoxPreview(s, catalog(), tick));
+                    player.closeInventory();
+                    message(player, "Mystery presentation preview: no gold or reward is involved");
+                }
                 case "delete" -> menus.confirmDelete(player);
                 case "preview" -> {
                     player.closeInventory();
@@ -274,6 +282,7 @@ public final class EditorService {
                             "room",
                             "delete",
                             "preview",
+                            "boxpreview",
                             "wand");
         else if (args.length == 2
                 && Set.of("enter", "open", "duplicate", "versions", "checkout").contains(args[0]))
@@ -706,6 +715,7 @@ public final class EditorService {
                                 current.mysteryPools().validate(published);
                                 current.perks().validate(published);
                                 current.upgrades().validate(published);
+                                current.powerups().validate(published);
                                 candidate =
                                         new ContentCatalog(
                                                 current.gameplay(),
@@ -713,7 +723,10 @@ public final class EditorService {
                                                 current.mysteryPools(),
                                                 current.perks(),
                                                 current.upgrades(),
-                                                current.hud());
+                                                current.hud(),
+                                                current.archetypes(),
+                                                current.powerups());
+
                                 Path deployed = data.resolve("maps/" + s.map + ".yml");
                                 if (Files.exists(deployed))
                                     retainVersion(s.map, ContentYaml.readBytes(deployed));
@@ -748,6 +761,14 @@ public final class EditorService {
                                                         });
                                                 if (saved.catalog() != null)
                                                     matches.installCatalog(saved.catalog());
+                                                plugin.getLogger()
+                                                        .info(
+                                                                "event="
+                                                                        + (publish
+                                                                                ? "map_published"
+                                                                                : "map_modified")
+                                                                        + " map="
+                                                                        + s.map);
                                             }
                                             if (sessions.get(s.player) != s) {
                                                 locked.remove(s.map);
@@ -803,11 +824,14 @@ public final class EditorService {
         catalog().mysteryPools().validate(map);
         catalog().perks().validate(map);
         catalog().upgrades().validate(map);
+        catalog().powerups().validate(map);
         MapGeometry.validate(s.world, map);
         MapRoutes.validate(s.world, map);
     }
 
     public void close(Player p) {
+        var preview = boxPreviews.remove(p.getUniqueId());
+        if (preview != null) preview.remove();
         opening.remove(p.getUniqueId());
         var s = sessions.remove(p.getUniqueId());
         if (s == null) return;
@@ -832,7 +856,9 @@ public final class EditorService {
     }
 
     public void tick() {
-        if (++tick % 10 != 0) return;
+        ++tick;
+        boxPreviews.entrySet().removeIf(e -> !e.getValue().tick(tick));
+        if (tick % 10 != 0) return;
         for (var s : sessions.values()) {
             var p = Bukkit.getPlayer(s.player);
             if (p == null || s.busy || p.getWorld() != s.world) continue;
