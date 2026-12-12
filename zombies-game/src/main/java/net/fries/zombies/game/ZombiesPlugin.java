@@ -34,10 +34,9 @@ public final class ZombiesPlugin extends JavaPlugin {
                         "mystery-boxes.yml",
                         "perks.yml",
                         "weapon-upgrades.yml",
+                        "hud.yml",
                         "maps/training.yml",
                         "maps/foundry_lab.yml"
-                        "hud.yml",
-                        "maps/training.yml"
                     }) {
                 if (!Files.exists(getDataFolder().toPath().resolve(resource)))
                     saveResource(resource, false);
