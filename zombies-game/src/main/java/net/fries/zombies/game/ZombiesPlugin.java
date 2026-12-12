@@ -34,6 +34,8 @@ public final class ZombiesPlugin extends JavaPlugin {
                         "mystery-boxes.yml",
                         "perks.yml",
                         "weapon-upgrades.yml",
+                        "zombie-archetypes.yml",
+                        "power-ups.yml",
                         "hud.yml",
                         "maps/training.yml"
                     }) {
