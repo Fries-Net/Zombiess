@@ -114,7 +114,8 @@ final class PaperWindowChecks {
                                 map,
                                 real.mysteryPools,
                                 real.perkRules,
-                                real.upgradeRules);
+                                real.upgradeRules,
+                                real.hudSettings);
                 scene.world = real.world;
                 scene.players.putAll(real.players);
                 scene.interactions = real.interactions;
