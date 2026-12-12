@@ -38,6 +38,19 @@ weapons; switch/reload during cooldown; repeat with Speed and upgraded weapons. 
 third-person hands for eating/blocking/swing artifacts and confirm headshots remain readable beside
 ammo. No graphical acceptance has been claimed. Final automated results are recorded on PR #10.
 
-Next work is the independent targeting/window branch, followed by archetypes/power-ups, mystery-box
-presentation/training content and the optional Discord adapter. Original Blockbench ZIP and prior
-packs are absent; V3 requires those sources and visual approval rather than replacement artwork.
+The six feature histories are integrated in PR order, retaining their separate commits and
+the shared constructor fields, test dispatchers and coordinated HUD. Configuration and remaining
+acceptance steps are documented in:
+
+* [Interactions and windows](INTERACTIONS_WINDOWS.md)
+* [Zombie populations and power-ups](ZOMBIES_POWERUPS.md)
+* [Mystery presentation and training lab](MYSTERY_PRESENTATION.md)
+* [Discord setup and acceptance](DISCORD.md)
+* [Resource-pack V3 review and delivery](RESOURCE_PACK_V3.md)
+
+The original 66-model Blockbench archive is preserved with indexed textures and UVs; the exporter
+produces 71 stable item-model IDs. V3 still requires normal Minecraft first/third-person, GUI and
+display acceptance. Delivery and Discord default to disabled. Model activation requires explicit
+asset approval and successful client load; decline/failure retains vanilla visuals. Prior V1/V2
+variant manifests and an identifiable Revolver source remain unavailable. Graphical gameplay
+acceptance and live Discord guild permissions, webhook appearance and reconnect checks remain.
