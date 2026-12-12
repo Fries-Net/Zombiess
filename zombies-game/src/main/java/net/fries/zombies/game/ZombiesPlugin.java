@@ -34,6 +34,7 @@ public final class ZombiesPlugin extends JavaPlugin {
                         "perks.yml",
                         "weapon-upgrades.yml",
                         "resource-pack.yml",
+                        "hud.yml",
                         "maps/training.yml"
                     }) {
                 if (!Files.exists(getDataFolder().toPath().resolve(resource)))
