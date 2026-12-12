@@ -721,7 +721,8 @@ public final class EditorService {
                                                 maps,
                                                 current.mysteryPools(),
                                                 current.perks(),
-                                                current.upgrades());
+                                                current.upgrades(),
+                                                current.hud());
                                 Path deployed = data.resolve("maps/" + s.map + ".yml");
                                 if (Files.exists(deployed))
                                     retainVersion(s.map, ContentYaml.readBytes(deployed));
@@ -756,6 +757,14 @@ public final class EditorService {
                                                         });
                                                 if (saved.catalog() != null)
                                                     matches.installCatalog(saved.catalog());
+                                                plugin.getLogger()
+                                                        .info(
+                                                                "event="
+                                                                        + (publish
+                                                                                ? "map_published"
+                                                                                : "map_modified")
+                                                                        + " map="
+                                                                        + s.map);
                                             }
                                             if (sessions.get(s.player) != s) {
                                                 locked.remove(s.map);
