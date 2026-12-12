@@ -1133,9 +1133,10 @@ public final class PaperPlaytest extends JavaPlugin implements BasicCommand {
                                 step);
                         return;
                     }
-                    if (!PaperExpansionChecks.handle(step, zombies)
+                    if (!PaperGunChecks.handle(step, zombies)
                             && !PaperTargetChecks.handle(step, zombies)
-                            && !PaperGunChecks.handle(step, zombies)
+                            && !PaperExpansionChecks.handle(step, zombies)
+                            && !PaperPresentationChecks.handle(step, zombies)
                             && !PaperUpgradeChecks.handle(step, zombies)
                             && !PaperPerkChecks.handle(step, zombies)
                             && !PaperEditorChecks.handle(step, zombies))

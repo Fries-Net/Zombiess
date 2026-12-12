@@ -37,7 +37,8 @@ public final class ZombiesPlugin extends JavaPlugin {
                         "zombie-archetypes.yml",
                         "power-ups.yml",
                         "hud.yml",
-                        "maps/training.yml"
+                        "maps/training.yml",
+                        "maps/foundry_lab.yml"
                     }) {
                 if (!Files.exists(getDataFolder().toPath().resolve(resource)))
                     saveResource(resource, false);
